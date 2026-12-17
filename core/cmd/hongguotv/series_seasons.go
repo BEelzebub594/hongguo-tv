@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"log"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -116,6 +117,12 @@ func (c *passportClient) SeriesSeasons(ctx context.Context, id string) (SeriesSe
 	}
 	if ctx.Err() != nil {
 		return SeriesSeasonsResult{}, ctx.Err()
+	}
+	// Dual gateway: only surface the backup list for real multi-season works;
+	// single-season pages keep their existing no-seasons answer.
+	if backup, backupErr := openGatewaySeriesSeasons(ctx, id); backupErr == nil && len(backup.Items) > 1 {
+		log.Printf("[hg-gateway] series seasons %s recovered by backup gateway", id)
+		return backup, nil
 	}
 	return c.relatedSeasons(ctx, id)
 }

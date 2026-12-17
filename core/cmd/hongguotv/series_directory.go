@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"strconv"
 	"time"
@@ -95,14 +96,31 @@ func (c *passportClient) seriesDirectory(ctx context.Context, seriesID string) (
 	}
 	// This endpoint returns data.video_data, not data[seriesID].video_data.
 	// Keep its envelope explicit and apply the same full-directory checks.
-	payload, err = c.cloudJSON(ctx, seriesDetailSinglePath, http.MethodPost, nil, map[string]any{
+	singleCtx, stopSingle := context.WithTimeout(ctx, 8*time.Second)
+	payload, err = c.cloudJSON(singleCtx, seriesDetailSinglePath, http.MethodPost, nil, map[string]any{
 		"series_id": seriesID,
 		"biz_param": map[string]any{"caller_scene": "single_col", "detail_page_version": 0, "from_video_id": "", "need_all_video_definition": false, "need_mp4_align": false, "source": 4, "video_id_type": 1},
 	})
-	if err != nil {
-		return SeriesDetailResult{}, err
+	stopSingle()
+	if err == nil {
+		if result, parseErr := parseSingleSeriesDirectory(payload, seriesID); parseErr == nil {
+			return result, nil
+		} else {
+			err = parseErr
+		}
 	}
-	return parseSingleSeriesDirectory(payload, seriesID)
+	if ctx.Err() != nil {
+		return SeriesDetailResult{}, ctx.Err()
+	}
+	// Dual gateway: backup openhongguo protocol stack (separate host, version,
+	// signing profile and anonymous device).
+	if result, gatewayErr := openGatewaySeriesDetail(ctx, seriesID); gatewayErr == nil {
+		log.Printf("[hg-gateway] series detail %s recovered by backup gateway", seriesID)
+		return result, nil
+	} else if err == nil {
+		err = gatewayErr
+	}
+	return SeriesDetailResult{}, err
 }
 
 func parseAppSeriesDirectory(payload map[string]any, seriesID string) (SeriesDetailResult, error) {

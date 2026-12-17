@@ -25,6 +25,9 @@ func miniReelProductionSources() miniReelPlaybackSources {
 		registeredSingle: productionSingleRegistered,
 		singleEndpoint:   miniReelSingleEndpoint, registerSingle: registerMiniReelSingleDevice,
 		memory: miniReelSourceMemory,
+		// Backup gateway: independent openhongguo protocol/identity, tried only
+		// after all built-in routes fail.
+		openGateway: openGatewayPlaybackOptions,
 	}
 }
 
@@ -47,6 +50,7 @@ type miniReelSourceSequence struct {
 	singleSpent                 time.Duration
 	legacyPending               bool
 	legacySpent                 time.Duration
+	openGatewayTried            bool
 }
 
 func newMiniReelSourceSequence(sources miniReelPlaybackSources, vid, codecMode, contentType, key string) miniReelSourceSequence {
@@ -243,9 +247,40 @@ func (s *miniReelSourceSequence) next(ctx context.Context) ([]miniReelOption, er
 		}
 		s.lastErr = err
 		if err != nil && !timedOut && !miniReelSourceFallbackAllowed(err) {
+			if s.sources.openGateway != nil && !s.openGatewayTried {
+				break
+			}
 			return nil, err
 		}
 		s.plan.observe(provider, false)
+	}
+	// Dual gateway: when every built-in route failed (or returned an empty
+	// model), try the independent openhongguo protocol stack once with its own
+	// host, version, signature profile and anonymous device.
+	if s.sources.openGateway != nil && !s.openGatewayTried {
+		s.openGatewayTried = true
+		remaining := miniReelPlaybackRaceTimeout - s.spent
+		if remaining > 2*time.Second {
+			limit := 10 * time.Second
+			if remaining < limit {
+				limit = remaining
+			}
+			attempt, cancel := context.WithTimeout(ctx, limit)
+			started := time.Now()
+			options, err := s.sources.openGateway(attempt, s.vid, s.codecMode, s.contentType)
+			cancel()
+			s.spent += time.Since(started)
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			if err == nil && len(options) > 0 {
+				s.repairLast = false
+				return options, nil
+			}
+			if err != nil {
+				s.lastErr = err
+			}
+		}
 	}
 	// Preserve the explicitly configured phone-device last resort, without
 	// allowing test/custom source lists to escape to production hosts.

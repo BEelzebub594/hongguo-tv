@@ -58,6 +58,7 @@ func main() {
 	parentPID := flag.Int("parent-pid", 0, "exit when the host process ends")
 	dataDir := flag.String("data-dir", defaultLibraryDir(), "persistent local library directory")
 	flag.Parse()
+	appDataDir = *dataDir
 
 	root, err := fs.Sub(uiFiles, "ui")
 	if err != nil {

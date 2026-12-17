@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"sort"
@@ -108,17 +109,28 @@ func (c *hongguoClient) seasonRows(ctx context.Context, seriesID string) ([]seas
 	for key, value := range miniReelSignRequest(query, "", stamp) {
 		request.Header.Set(key, value)
 	}
+	fallback := func(cause error) ([]seasonRow, error) {
+		if ctx.Err() != nil {
+			return nil, cause
+		}
+		rows, openErr := openGatewaySeasonRows(ctx, seriesID)
+		if openErr == nil && len(rows) > 0 {
+			log.Printf("[hg-gateway] season rows %s recovered by backup gateway", seriesID)
+			return rows, nil
+		}
+		return nil, cause
+	}
 	payload, err := c.doJSON(request)
 	if err != nil {
-		return nil, err
+		return fallback(err)
 	}
 	// A missing status / malformed data is not a successful empty season list.
 	if asString(payload["code"]) != "0" {
-		return nil, errors.New("官方季关系响应缺少成功状态")
+		return fallback(errors.New("官方季关系响应缺少成功状态"))
 	}
 	blocks, ok := payload["data"].([]any)
 	if !ok {
-		return nil, errors.New("官方季关系响应缺少列表")
+		return fallback(errors.New("官方季关系响应缺少列表"))
 	}
 	rows := make([]seasonRow, 0)
 	seen := make(map[string]int)

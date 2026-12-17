@@ -5,9 +5,13 @@ go 1.25
 require github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 
 require (
+	github.com/beilunyang/openhongguo v0.4.2-0.20261203031615-37a904767800
 	github.com/dop251/goja v0.0.0-20250531102226-cb187b08699c
 	github.com/dop251/goja_nodejs v0.0.0-20260918173711-b481721df8a2
 )
+
+// 第二网关：openhongguo（MyDouyin 同源 SDK，独立协议版本/签名/匿名身份）
+replace github.com/beilunyang/openhongguo => ./third_party/openhongguo
 
 require (
 	github.com/dlclark/regexp2 v1.11.4 // indirect

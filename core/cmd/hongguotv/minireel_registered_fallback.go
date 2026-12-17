@@ -22,6 +22,9 @@ type miniReelPlaybackSources struct {
 	registerSingle   func(context.Context) (miniReelDevice, error)
 	client           *http.Client
 	memory           *miniReelSourceMemoryStore
+	// openGateway is the independent openhongguo protocol fallback used only
+	// after every built-in route fails (dual-gateway backup).
+	openGateway func(ctx context.Context, vid, codecMode, contentType string) ([]miniReelOption, error)
 }
 
 func miniReelNativeOptionsWithSources(ctx context.Context, vid, codecMode, contentType string, sources miniReelPlaybackSources) ([]miniReelOption, error) {
