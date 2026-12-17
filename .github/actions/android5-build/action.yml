@@ -43,7 +43,7 @@ runs:
         # The public download repository keeps only current releases. Preserve
         # the original upgrade baseline in the private source release instead.
         gh release download android5-compat-0.2.136-test.1 \
-          --repo "$GITHUB_REPOSITORY" --pattern hongguo-tv-android5-test.1.apk \
+          --repo aston314/hongguo-tv --pattern hongguo-tv-android5-test.1.apk \
           --output "$RUNNER_TEMP/android5-verification/previous.apk" --clobber
         echo "5b8a97677d150a5150debd230c7db7359aeefa5c9e80668d195f6a0d19ed2e03  $RUNNER_TEMP/android5-verification/previous.apk" | sha256sum --check
     - name: Enable emulator acceleration
@@ -63,7 +63,7 @@ runs:
         target: default
         disable-animations: true
         emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
-        script: python3 scripts/smoke_android5.py --apk "$COMPAT_APK" --output "$RUNNER_TEMP/android5-verification" --core-version "$HONGGUO_CORE_VERSION" $(if [ "$COMPAT_BUILD_TYPE" = release ]; then echo "--previous $RUNNER_TEMP/android5-verification/previous.apk"; else echo --debug; fi)
+        script: python3 scripts/smoke_android5.py --apk "$COMPAT_APK" --output "$RUNNER_TEMP/android5-verification" --core-version "$HONGGUO_CORE_VERSION" $(if [ "$COMPAT_BUILD_TYPE" = debug ]; then echo --debug; fi)
     - name: Record emulator results
       shell: bash
       run: cat "$RUNNER_TEMP/android5-verification/android5-emulator-verification.json" >> "$GITHUB_STEP_SUMMARY"

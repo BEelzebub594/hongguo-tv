@@ -10,7 +10,6 @@ on:
         required: true
   push:
     branches: ["codex/dual-player-editions"]
-    tags: ["v*"]
     paths: ["desktop/**", "core/**", "scripts/*desktop*", "tests/test_desktop_release.py", "docs/desktop*", ".github/workflows/desktop.yml"]
   pull_request:
     paths: ["desktop/**", "core/**", "scripts/*desktop*", "tests/test_desktop_release.py", "docs/desktop*", ".github/workflows/desktop.yml"]
@@ -183,7 +182,7 @@ jobs:
           gh release upload "$PREVIEW_TAG" "$RUNNER_TEMP/desktop-release/desktop-update-v2.json"
           gh release edit "$PREVIEW_TAG" --draft=false --prerelease=false --latest=false
       - name: Mirror desktop ZIPs and update public download instructions
-        if: inputs.publish_public || startsWith(github.ref, 'refs/tags/v')
+        if: vars.HONGGUO_PUBLIC_RELEASES_ENABLED == 'true' && (inputs.publish_public || startsWith(github.ref, 'refs/tags/v'))
         env:
           GH_TOKEN: ${{ secrets.HONGGUO_RELEASES_TOKEN }}
         run: |

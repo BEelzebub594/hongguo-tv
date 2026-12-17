@@ -9,7 +9,7 @@ import re
 import subprocess
 import zipfile
 
-SIGNER = '117dc57341c638a6f416ef256e0d9893bcdf7961acfc4c1b270b79bea8b6785f'
+SIGNER = 'd6aad4f0c9901c437540702f499953439020b772fecca02ee96a3143729b51e7'
 PACKAGE = 'rocks.aston.hongguotv.android5test'
 
 
